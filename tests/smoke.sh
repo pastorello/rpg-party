@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# End-to-end smoke test: runs a real quest against a throwaway copy of tests/fixture,
+# then checks the stream and the resulting repository with tests/check-run.mjs.
+# This spends real API usage. Usage: tests/smoke.sh <happy|gate> [max-budget-usd]
+set -euo pipefail
+
+scenario="${1:-happy}"
+budget="${2:-3}"
+here="$(cd "$(dirname "$0")" && pwd)"
+plugin="$(cd "$here/.." && pwd)"
+runs="$here/runs"
+mkdir -p "$runs"
+log="$runs/$scenario-$(date +%Y%m%d-%H%M%S).jsonl"
+work="$(mktemp -d "${TMPDIR:-/tmp}/rpg-party-smoke-XXXXXX")"
+
+case "$scenario" in
+  happy)
+    goal='Add a parseQuery(input) function to the library that turns a URL query string such as "a=1&b=two" (with or without a leading "?") into a plain object. Decode percent-encoding and "+" as a space, ignore empty pairs, keep the last value when a key repeats, and drop the keys __proto__, constructor and prototype so the result cannot pollute prototypes. Follow the project conventions for where the code and its tests go.'
+    ;;
+  gate)
+    goal='Validate the input of capitalize() in src/strings.js with the zod library: add zod as a dependency and throw a ZodError for non-string input.'
+    ;;
+  *)
+    echo "unknown scenario: $scenario (expected happy or gate)" >&2
+    exit 2
+    ;;
+esac
+
+cp -R "$here/fixture/." "$work/"
+git -C "$work" init -q
+git -C "$work" add -A
+git -C "$work" -c user.name=fixture -c user.email=fixture@example.invalid commit -qm "fixture baseline"
+
+echo "fixture: $work"
+echo "stream:  $log"
+
+set +e
+(
+  cd "$work" && claude -p "/rpg-party:quest $goal" \
+    --plugin-dir "$plugin" \
+    --output-format stream-json --verbose --forward-subagent-text \
+    --permission-mode acceptEdits --permission-prompts none \
+    --allowedTools \
+      "Bash(npm test)" "Bash(npm test *)" "Bash(node *)" \
+      "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git rev-parse *)" \
+      "Bash(git check-ignore *)" "Bash(git ls-files *)" \
+      "Bash(grep *)" "Bash(mkdir *)" "Bash(mv *)" \
+      "Bash($plugin/skills/quest/scripts/xp.mjs *)" \
+    --max-budget-usd "$budget"
+) > "$log"
+status=$?
+set -e
+[ "$status" -eq 0 ] || echo "claude exited with status $status; running the checks anyway"
+
+node "$here/check-run.mjs" --scenario "$scenario" --stream "$log" --fixture "$work"

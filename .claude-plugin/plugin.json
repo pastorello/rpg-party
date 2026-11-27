@@ -1,0 +1,7 @@
+{
+  "name": "rpg-party",
+  "version": "0.1.0",
+  "description": "An RPG-style party of Claude Code subagents (Ranger, Warrior, Cleric, Rogue, Bard) led by your main session as the Mage: a shared quest log, build-review-fix loops with an escalation cap, hook-enforced guardrails, and XP.",
+  "license": "MIT",
+  "keywords": ["agents", "subagents", "workflow", "orchestration", "code-review", "security", "rpg"]
+}

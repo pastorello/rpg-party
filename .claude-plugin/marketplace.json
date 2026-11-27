@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "rpg-party",
+  "description": "Marketplace for the rpg-party Claude Code plugin.",
+  "owner": {
+    "name": "rpg-party contributors"
+  },
+  "plugins": [
+    {
+      "name": "rpg-party",
+      "source": "./",
+      "description": "An RPG-style party of subagents led by your main session as the Mage: quest log, review loops, guardrails and XP.",
+      "category": "workflow",
+      "keywords": ["agents", "subagents", "workflow", "code-review", "rpg"]
+    }
+  ]
+}

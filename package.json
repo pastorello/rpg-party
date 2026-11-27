@@ -1,0 +1,12 @@
+{
+  "name": "rpg-party",
+  "private": true,
+  "type": "module",
+  "description": "Development scripts for the rpg-party Claude Code plugin. The plugin itself has no dependencies.",
+  "scripts": {
+    "test": "node --test \"skills/**/*.test.mjs\" \"hooks/*.test.mjs\" \"tests/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
