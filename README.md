@@ -57,7 +57,7 @@ flowchart LR
 From GitHub:
 
 ```bash
-claude plugin marketplace add <owner>/rpg-party
+claude plugin marketplace add pastorello/rpg-party
 ```
 
 ```bash

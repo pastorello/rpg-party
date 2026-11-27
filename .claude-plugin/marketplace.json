@@ -3,7 +3,8 @@
   "name": "rpg-party",
   "description": "Marketplace for the rpg-party Claude Code plugin.",
   "owner": {
-    "name": "rpg-party contributors"
+    "name": "pastorello",
+    "url": "https://github.com/pastorello"
   },
   "plugins": [
     {
