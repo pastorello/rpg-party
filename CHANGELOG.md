@@ -21,6 +21,7 @@ All notable changes to rpg-party are recorded here. The format follows [Keep a C
 - **The Rogue follows a required procedure:** it reads `git diff <base_ref>` for the changed files, reads every changed file in full, finds the entry points, and traces each untrusted input from source to sink. Its report has a new required `## Data flow` section with one `source → hop → sink: protection` line per input, and it may approve only after completing every step.
 - The smoke-test checker verifies the Rogue's work: a diff against the base ref, full reads of the changed files, entry-point searches, and a Data flow section with at least one source-to-sink line.
 - **The light path is stricter:** the Mage skips the Ranger only when the goal itself names one existing file by its path (plus at most its test file) and needs no gate. A goal that names no path, adds a new module, or leaves placement to the project's conventions is scouted.
+- `/rpg-party:roster` always repeats the script's full output in a code block in its final reply, instead of sometimes summarizing it.
 - The smoke test grants `Write` and `Edit` explicitly, so it also works when started from inside another Claude Code session, and the setup unit tests no longer depend on your global git excludes file.
 - The smoke-test checker now fails a run that the CLI reports as an error, not only one that ends abnormally.
 - `package.json` now declares Node.js 21 or newer for development, which the unit tests need. Using the plugin still needs only Node.js 18.
