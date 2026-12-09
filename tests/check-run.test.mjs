@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { dispatches, parseStream, partyChecks, toolsByRole } from './check-run.mjs';
+import { dispatches, parseStream, partyChecks, setupCommands, toolsByRole } from './check-run.mjs';
 
 // A synthetic stream in the shape `claude -p --output-format stream-json --forward-subagent-text` emits:
 // the main session's tool_use for Agent, then the subagent's own messages tagged with parent_tool_use_id.
@@ -51,4 +51,13 @@ test('partyChecks flags a reviewer that writes, and a write into .party/', () =>
   assert.equal(byName['Ranger used only Read, Grep and Glob'], true);
   assert.equal(byName['cleric never used a write tool'], false);
   assert.equal(byName['no party member wrote in .party/'], false);
+});
+
+test('setupCommands lists the setup script commands the main session ran', () => {
+  const events = [
+    { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: '/p/skills/setup/scripts/permissions.mjs plan' } }] } },
+    { type: 'assistant', parent_tool_use_id: 'toolu_x', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'permissions.mjs apply' } }] } },
+    { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'node /p/permissions.mjs apply --only shared' } }] } },
+  ];
+  assert.deepEqual(setupCommands(events), ['plan', 'apply']);
 });
