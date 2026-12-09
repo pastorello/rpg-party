@@ -37,3 +37,8 @@ jobs:
         run: |
           claude --version
           claude plugin validate .
+
+      # Loads every eval case and grader with the real loader and stops
+      # before the first run (--max-cost-usd 0): no API key, no model calls.
+      - name: Check eval suite
+        run: evals/run.sh check
