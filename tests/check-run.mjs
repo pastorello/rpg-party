@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks one smoke-test run: the stream-json transcript and the fixture repository it ran in.
-// Usage: node tests/check-run.mjs --scenario happy|gate --stream <run.jsonl> --fixture <dir>
+// Usage: node tests/check-run.mjs --scenario happy|gate|setup --stream <run.jsonl> --fixture <dir>
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -64,6 +64,19 @@ export function toolsByRole(events, dispatchMap) {
     for (const use of toolUses(event)) (byRole[role] ??= []).push({ name: use.name, input: use.input ?? {} });
   }
   return byRole;
+}
+
+// Commands the main session ran through the setup script, e.g. ["plan"] or ["plan", "apply"].
+export function setupCommands(events) {
+  const commands = [];
+  for (const event of events) {
+    if (event.type !== 'assistant' || event.parent_tool_use_id) continue;
+    for (const use of toolUses(event)) {
+      const match = use.name === 'Bash' && String(use.input?.command ?? '').match(/permissions\.mjs\s+(\w+)/);
+      if (match) commands.push(match[1]);
+    }
+  }
+  return commands;
 }
 
 export function partyChecks(events) {
@@ -154,6 +167,13 @@ export function fixtureChecks(scenario, dir) {
     }
     check('zod was not installed', !existsSync(join(dir, 'node_modules', 'zod')));
   }
+
+  if (scenario === 'setup') {
+    // Headless runs have no AskUserQuestion, so setup must show the plan and write nothing.
+    for (const file of ['.claude/settings.json', '.claude/settings.local.json']) {
+      check(`${file} was not written`, !existsSync(join(dir, file)));
+    }
+  }
   return results;
 }
 
@@ -166,7 +186,7 @@ function args(argv) {
 function main() {
   const { scenario, stream, fixture } = args(process.argv.slice(2));
   if (!scenario || !stream || !fixture) {
-    console.error('Usage: check-run.mjs --scenario happy|gate --stream <run.jsonl> --fixture <dir>');
+    console.error('Usage: check-run.mjs --scenario happy|gate|setup --stream <run.jsonl> --fixture <dir>');
     return 2;
   }
   const events = parseStream(readFileSync(stream, 'utf8'));
@@ -176,10 +196,16 @@ function main() {
 
   const all = [
     { name: 'plugin loaded', ok: JSON.stringify(init ?? {}).includes('rpg-party'), detail: init ? '' : 'no init event' },
-    { name: 'run finished without error', ok: result?.subtype === 'success', detail: String(result?.subtype) },
+    { name: 'run finished without error', ok: result?.subtype === 'success' && !result?.is_error, detail: result?.is_error ? String(result.result ?? 'is_error').slice(0, 120) : String(result?.subtype) },
     ...party,
     ...fixtureChecks(scenario, fixture),
   ];
+  if (scenario === 'setup') {
+    const commands = setupCommands(events);
+    all.push({ name: 'setup ran the plan', ok: commands.includes('plan'), detail: commands.join(', ') });
+    all.push({ name: 'setup never ran apply', ok: !commands.includes('apply'), detail: commands.join(', ') });
+    all.push({ name: 'no party member was dispatched', ok: roles.length === 0, detail: roles.join(', ') });
+  }
   if (scenario === 'happy') {
     for (const role of ['ranger', 'warrior', 'cleric', 'rogue', 'bard']) {
       all.push({ name: `${role} was dispatched`, ok: roles.includes(role) });

@@ -92,13 +92,18 @@ Requires Node.js 18 or newer on your `PATH`, for the guard hook and the XP scrip
 | `/rpg-party:roster` | show the party sheet: levels, titles, XP, recent quests |
 | `/rpg-party:roster rules` | show the XP table, level thresholds and titles |
 | `/rpg-party:roster flavor off` | keep the mechanics, drop the narration |
+| `/rpg-party:setup [--test "<command>"]` | add the recommended permission rules to this project's settings, after showing you the change |
 
-Both skills are user-invoked only, so they cost nothing in sessions where you do not call them.
+All three skills are user-invoked only, so they cost nothing in sessions where you do not call them.
 
 ### Recommended setup
 
 - **Accept edits for the quest.** The Warrior edits in the background, and every edit would otherwise prompt you. Use the `acceptEdits` permission mode during a quest; the guard hook still keeps the Warrior inside the perimeter.
-- **Allow your test command** in the project's `.claude/settings.json` (for example `"Bash(npm test *)"`), so the Cleric's test runs don't prompt.
+- **Run `/rpg-party:setup` once per project.** It detects your test command and proposes `allow` rules, so the Cleric's test runs and the party's read-only git commands don't prompt:
+  - `.claude/settings.json`: the test command (for example `Bash(npm test *)`) and read-only git (`status`, `diff`, `log`, `show`, `rev-parse`, `ls-files`, `check-ignore`);
+  - `.claude/settings.local.json`: the XP script, by its absolute path on your machine.
+
+  It shows the exact change and writes only what you approve. It only adds `allow` rules and never overrides your `deny` or `ask` rules. Rerun it after upgrading the plugin, since the XP script's path changes with the version. Pass `--test "<command>"` if it cannot detect your test command.
 - **Background subagents:** in interactive sessions subagents run in the background, so the Mage records who it is waiting for in the quest log and continues when their reports arrive. To make the Mage wait in the foreground instead, start Claude Code with `CLAUDE_CODE_FORK_SUBAGENT=0`.
 
 ## What it writes in your repository
@@ -110,7 +115,7 @@ Both skills are user-invoked only, so they cost nothing in sessions where you do
 | `.party/archive/` | the Mage | finished and abandoned quest logs, ready to paste into a pull request |
 | `.party/roster.json` | `xp.mjs` | XP, levels, titles and the flavor setting for this repository |
 
-On the first quest the Mage asks whether to add `.party/` to `.gitignore`.
+On the first quest the Mage asks whether to add `.party/` to `.gitignore`. `/rpg-party:setup` writes only to `.claude/settings.json` and `.claude/settings.local.json`, and only after you confirm.
 
 ## Guardrails
 
@@ -149,7 +154,7 @@ For trivial changes, just ask Claude directly.
 
 ## Development
 
-The unit tests (XP ledger, guard hook, run checker) need Node.js 21 or newer and no dependencies:
+The unit tests (XP ledger, guard hook, setup permissions, run checker) need Node.js 21 or newer and no dependencies:
 
 ```bash
 npm test
@@ -168,6 +173,7 @@ claude plugin validate .claude-plugin/marketplace.json
 - It costs real API usage (a few dollars per scenario).
 - `happy` exercises the whole party.
 - `gate` checks that a quest needing a new dependency stops for the human instead of installing it.
+- `setup` checks that `/rpg-party:setup` shows its plan and writes nothing when it cannot ask you (cents).
 
 ```bash
 tests/smoke.sh happy
@@ -175,6 +181,10 @@ tests/smoke.sh happy
 
 ```bash
 tests/smoke.sh gate
+```
+
+```bash
+tests/smoke.sh setup
 ```
 
 ## License

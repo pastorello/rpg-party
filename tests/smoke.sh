@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# End-to-end smoke test: runs a real quest against a throwaway copy of tests/fixture,
+# End-to-end smoke test: runs a real quest (or /rpg-party:setup) against a throwaway copy of tests/fixture,
 # then checks the stream and the resulting repository with tests/check-run.mjs.
-# This spends real API usage. Usage: tests/smoke.sh <happy|gate> [max-budget-usd]
+# This spends real API usage. Usage: tests/smoke.sh <happy|gate|setup> [max-budget-usd]
 set -euo pipefail
 
 scenario="${1:-happy}"
@@ -20,11 +20,17 @@ case "$scenario" in
   gate)
     goal='Validate the input of capitalize() in src/strings.js with the zod library: add zod as a dependency and throw a ZodError for non-string input.'
     ;;
+  setup)
+    goal=''  # setup takes no goal: it must plan the permission rules and write nothing headless
+    ;;
   *)
-    echo "unknown scenario: $scenario (expected happy or gate)" >&2
+    echo "unknown scenario: $scenario (expected happy, gate or setup)" >&2
     exit 2
     ;;
 esac
+
+prompt="/rpg-party:quest $goal"
+[ "$scenario" = setup ] && prompt='/rpg-party:setup'
 
 cp -R "$here/fixture/." "$work/"
 git -C "$work" init -q
@@ -36,7 +42,7 @@ echo "stream:  $log"
 
 set +e
 (
-  cd "$work" && claude -p "/rpg-party:quest $goal" \
+  cd "$work" && claude -p "$prompt" \
     --plugin-dir "$plugin" \
     --output-format stream-json --verbose --forward-subagent-text \
     --permission-mode acceptEdits --permission-prompts none \
