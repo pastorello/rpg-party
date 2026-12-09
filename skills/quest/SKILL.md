@@ -109,7 +109,7 @@ The full skeleton is `${CLAUDE_SKILL_DIR}/references/handoff-template.md`. Even 
 3. List the constraints, from `CLAUDE.md` and from the human.
 4. List the foreseeable gates as `G1..Gn`. A gate the goal explicitly and unambiguously asks for counts as decided by the human: record it as `approved` and quote the goal in `what`. If it conflicts with `CLAUDE.md` or another constraint, ask anyway.
 5. If an ambiguity would change the result, ask the human in a single `AskUserQuestion` call (up to 4 questions). Decide gates that are already obvious in that same call.
-6. **Light path:** if the goal names one file, plus at most its test file, and needs no gate, skip the Ranger. Set `scouted: false`, read the test command yourself from the project config, and make a single stage.
+6. **Light path:** only if the goal's own text names one existing file by its path, plus at most its test file, and needs no gate, skip the Ranger. Set `scouted: false`, read the test command yourself from the project config, and make a single stage. A goal that names no path, adds a new module, or leaves placement to the project's conventions is not light: scout it.
 7. Fill in section 1 of the log, then move to `SCOUTING` (or straight to `STAGING` on the light path).
 
 ## 2 · Scouting
