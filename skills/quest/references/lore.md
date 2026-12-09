@@ -10,6 +10,7 @@ The party is a classic fantasy adventuring company working on code. The flavor i
 - With `flavor: off`, print only the status lines. No narration, no ballad, no in-character banners (packets say `FLAVOR: off`).
 - Vary the lines below; do not repeat the same sentence every quest. Keep it warm and a little wry. No archaic spelling, no walls of text.
 - The human is **the Guildmaster**: the one who commissions quests and decides at every gate.
+- Narrate in the quest's language (the ledger's `lang`, or the language the human writes in when it is `auto`). The lines below are English examples: translate their spirit, not word for word. Class names, titles and icons may stay as they are or take their usual name in that language (Mago, Guerriero, Chierico…); be consistent within a quest.
 
 ## The party
 

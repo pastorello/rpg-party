@@ -42,4 +42,6 @@ It only adds `allow` rules. It never adds write-capable git commands, never touc
    - if the output warns that `.claude/settings.local.json` is not ignored by git, suggest adding it to `.gitignore`;
    - rerun `/rpg-party:setup` after upgrading the plugin, because the XP script's path changes with the version.
 
+Talk to the user in the language they write in, but never translate the script's output or the rule strings.
+
 During a quest, the `acceptEdits` permission mode still matters: these rules cover shell commands, not the Warrior's file edits.

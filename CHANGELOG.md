@@ -2,6 +2,18 @@
 
 All notable changes to rpg-party are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Each release is tagged `rpg-party--v<version>`.
 
+## [Unreleased]
+
+### Added
+
+- **Language setting:** the party talks to you in the language you write in by default. `/rpg-party:roster lang <code>` sets a language for the repository (any language code, such as `it`, `fr`, `es`, `sv` or `pt-BR`), `/rpg-party:quest <goal> --lang <code>` sets it for one quest, and `/rpg-party:roster lang auto` restores the default. The setting is stored in `.party/roster.json` and copied into the quest ledger as `lang`.
+- The roster sheet ends with a `Settings:` line showing flavor and language.
+
+### Changed
+
+- The Mage's rules state what follows your language (replies, narration, gate questions, summaries) and what stays in English (the quest log and its ledger, packets and reports, and everything bound for the repository: code, commit message, changelog, pull request).
+- The Bard writes in English unless the repository's recent commits are clearly in another language.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

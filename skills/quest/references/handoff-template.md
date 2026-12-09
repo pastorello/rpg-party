@@ -1,6 +1,6 @@
 # Quest log template
 
-Copy everything inside the outer fence into `.party/HANDOFF.md` and fill it in. Keep the section headings exactly as written; the smoke test and the archive check look for them. Drop the narration line when flavor is off.
+Copy everything inside the outer fence into `.party/HANDOFF.md` and fill it in. Keep the section headings exactly as written; the smoke test and the archive check look for them. Write the log in English whatever the quest's `lang`, so it can go into a pull request. Drop the narration line when flavor is off.
 
 ````markdown
 # Quest Log · Q-YYYYMMDD-slug · <title>
@@ -15,6 +15,7 @@ Copy everything inside the outer fence into `.party/HANDOFF.md` and fill it in. 
   "phase": "BRIEFING",
   "outcome": null,
   "flavor": true,
+  "lang": "auto",
   "base_ref": "<sha or null>",
   "preexisting": [],
   "scouted": false,
@@ -95,6 +96,7 @@ The ledger is JSON so `xp.mjs` can read it with the Node standard library. Keep 
 | `phase` | string | current state-machine phase |
 | `outcome` | `null` \| `"COMPLETE"` \| `"ABANDONED"` | set only at the end |
 | `flavor` | boolean | copied from the roster at camp |
+| `lang` | string | `"auto"` or a language code such as `"it"`: the language the Mage talks to the human in; from `--lang`, else from the roster |
 | `base_ref` | string \| null | `git rev-parse HEAD` at camp |
 | `preexisting` | string[] | paths already changed before the quest; never attributed to a stage |
 | `scouted` / `chronicled` | boolean | the Ranger mapped / the Bard wrote the chronicle |
