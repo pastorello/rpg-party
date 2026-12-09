@@ -2,13 +2,6 @@
 
 All notable changes to rpg-party are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Each release is tagged `rpg-party--v<version>`.
 
-## [Unreleased]
-
-### Added
-
-- **Eval suite** (`evals/`) for `claude plugin eval`: the happy-path and dependency-gate quests, headless `/rpg-party:setup`, `/rpg-party:roster rules`, and a plain question the plugin must stay out of. Graders check which classes were summoned and in what order, the files a quest created and the ledger it wrote. Run it with `evals/run.sh smoke|quest|all`.
-- CI also runs `evals/run.sh check`, which loads every eval case and grader without calling the model.
-
 ## [0.2.0] - 2026-12-09
 
 ### Added
@@ -19,6 +12,8 @@ All notable changes to rpg-party are recorded here. The format follows [Keep a C
   - It only adds `allow` rules, never touches `deny` or `ask`, and skips any rule they name.
 - **Continuous integration:** GitHub Actions runs the unit tests and `claude plugin validate .` on Node.js 22 for every push to `main` and every pull request.
 - **`setup` smoke scenario** (`tests/smoke.sh setup`): checks that the setup skill shows its plan and writes nothing when it cannot ask you.
+- **Eval suite** (`evals/`) for `claude plugin eval`: the happy-path and dependency-gate quests, headless `/rpg-party:setup`, `/rpg-party:roster rules`, and a plain question the plugin must stay out of. Graders check which classes were summoned and in what order, the files a quest created and the ledger it wrote. Run it with `evals/run.sh smoke|quest|all`.
+- CI also runs `evals/run.sh check`, which loads every eval case and grader without calling the model.
 - This changelog and a release guide ([RELEASING.md](RELEASING.md)).
 
 ### Changed
