@@ -163,14 +163,10 @@ npm test
 ```
 
 ```bash
-claude plugin validate .claude-plugin/plugin.json
+claude plugin validate .
 ```
 
 CI (`.github/workflows/ci.yml`) runs both on every push to `main` and on every pull request, with Node.js 22. The smoke test is not run in CI because it calls the real API.
-
-```bash
-claude plugin validate .claude-plugin/marketplace.json
-```
 
 **Smoke test:** an end-to-end run of real quests against a tiny fixture repository, with checks on which tools each class used.
 
@@ -190,6 +186,8 @@ tests/smoke.sh gate
 ```bash
 tests/smoke.sh setup
 ```
+
+**Releases:** changes are listed in [CHANGELOG.md](CHANGELOG.md), and [RELEASING.md](RELEASING.md) describes how to cut a release.
 
 ## License
 

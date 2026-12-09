@@ -7,6 +7,6 @@
     "test": "node --test \"skills/**/*.test.mjs\" \"hooks/*.test.mjs\" \"tests/*.test.mjs\""
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=21"
   }
 }
