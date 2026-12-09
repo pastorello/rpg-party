@@ -163,14 +163,10 @@ npm test
 ```
 
 ```bash
-claude plugin validate .claude-plugin/plugin.json
+claude plugin validate .
 ```
 
 CI (`.github/workflows/ci.yml`) runs both on every push to `main` and on every pull request, with Node.js 22, plus a free load check of the eval suite (`evals/run.sh check`). The smoke test and the evals themselves are not run in CI because they call the real API.
-
-```bash
-claude plugin validate .claude-plugin/marketplace.json
-```
 
 **Smoke test:** an end-to-end run of real quests against a tiny fixture repository, with checks on which tools each class used.
 
@@ -198,6 +194,8 @@ evals/run.sh check   # free: loads every case and grader, runs nothing
 evals/run.sh smoke   # cents
 evals/run.sh quest   # about $2
 ```
+
+**Releases:** changes are listed in [CHANGELOG.md](CHANGELOG.md), and [RELEASING.md](RELEASING.md) describes how to cut a release.
 
 ## License
 
