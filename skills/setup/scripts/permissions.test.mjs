@@ -24,7 +24,12 @@ function project(files = {}, { git = false } = {}) {
     mkdirSync(join(dir, rel, '..'), { recursive: true });
     writeFileSync(join(dir, rel), typeof content === 'string' ? content : JSON.stringify(content, null, 2));
   }
-  if (git) spawnSync('git', ['init', '-q', dir]);
+  if (git) {
+    spawnSync('git', ['init', '-q', dir]);
+    // Ignore the user's global excludes file (core.excludesFile or ~/.config/git/ignore), which may already list
+    // .claude/settings.local.json: the repo-local setting wins, and a missing file excludes nothing.
+    spawnSync('git', ['-C', dir, 'config', 'core.excludesFile', join(dir, '.git', 'no-global-excludes')]);
+  }
   return dir;
 }
 
