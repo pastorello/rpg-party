@@ -120,7 +120,7 @@ RANGER'S SECURITY NOTES: <the [security] risks for this area, if any>
 VERIFY THESE ARE FIXED: <only on re-review: the R-origin items of open_issues>
 ```
 
-Expect: Attack surface, Findings (`R1 [severity] …`), Minor, Not verified, and a last line `VERDICT: APPROVED | CHANGES_REQUESTED`. Critical and high findings are blocking.
+Expect: Attack surface, Data flow (one `source → … → sink: protection` line per traced input), Findings (`R1 [severity] …`), Minor, Not verified, and a last line `VERDICT: APPROVED | CHANGES_REQUESTED`. Critical and high findings are blocking.
 
 ## Bard packet
 

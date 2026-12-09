@@ -104,6 +104,84 @@ export function partyChecks(events) {
   return { results, roles: [...map.values()], byRole };
 }
 
+function textOf(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.map((c) => (typeof c === 'string' ? c : c?.type === 'text' ? c.text : '')).join('\n');
+}
+
+// What the Mage put in a Rogue packet: the base ref and the files, as listed under "FILES CHANGED".
+export function parsePacket(prompt) {
+  const text = String(prompt ?? '');
+  const ref = text.match(/^BASE REF:\s*(\S+)/m)?.[1];
+  const files = [];
+  const block = text.match(/^FILES CHANGED[^\n]*\n((?:[ \t]*-[^\n]*\n?)*)/m)?.[1] ?? '';
+  for (const line of block.split('\n')) {
+    const match = line.replace(/`/g, '').match(/^\s*-\s+(?:([MADRCUT?!]{1,2})\s+)?(?:\S+\s+->\s+)?(\S+)/);
+    if (match) files.push({ status: match[1] ?? 'M', path: match[2].replace(/^\.\//, '') });
+  }
+  return { baseRef: ref && !/^(null|none|-)$/i.test(ref) ? ref : null, files };
+}
+
+// The Rogue's final report: the Agent tool_result in the main session, or else its last forwarded text.
+function reportFor(events, id) {
+  const candidates = [];
+  for (const event of events) {
+    const content = event?.message?.content;
+    if (event.type === 'assistant' && event.parent_tool_use_id === id) candidates.push(textOf(content));
+    if (event.type === 'user' && Array.isArray(content)) {
+      for (const c of content) if (c?.type === 'tool_result' && c.tool_use_id === id) candidates.push(textOf(c.content));
+    }
+  }
+  return candidates.filter((t) => /VERDICT:/.test(t)).at(-1) ?? '';
+}
+
+function section(report, title) {
+  const match = report.match(new RegExp(`^##\\s+${title}\\s*\\n([\\s\\S]*?)(?=^##\\s|^VERDICT:|(?![\\s\\S]))`, 'm'));
+  return match ? match[1] : null;
+}
+
+// Backlog 4: the Rogue must read the diff, open the changed files and trace untrusted data from source to sink.
+export function rogueChecks(events) {
+  const results = [];
+  const check = (name, ok, detail = '') => results.push({ name, ok, detail });
+  const runs = [];
+  for (const event of events) {
+    if (event.type !== 'assistant' || event.parent_tool_use_id) continue;
+    for (const use of toolUses(event)) {
+      if (DISPATCH_TOOLS.has(use.name) && use.input?.subagent_type === `${PREFIX}rogue`) runs.push(use);
+    }
+  }
+  runs.forEach((dispatch, i) => {
+    const label = runs.length > 1 ? `rogue (run ${i + 1})` : 'rogue';
+    const { baseRef, files } = parsePacket(dispatch.input?.prompt);
+    const uses = [];
+    for (const event of events) {
+      if (event.type === 'assistant' && event.parent_tool_use_id === dispatch.id) uses.push(...toolUses(event));
+    }
+    const commands = uses.filter((u) => u.name === 'Bash').map((u) => String(u.input?.command ?? ''));
+
+    const diffs = commands.filter((c) => /\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+diff\b/.test(c));
+    const againstBase = baseRef ? diffs.filter((c) => c.includes(baseRef) || (baseRef.length > 7 && c.includes(baseRef.slice(0, 7)))) : diffs;
+    check(`${label} read the diff against base_ref`, againstBase.length > 0, diffs.length ? `git diff without ${baseRef}` : 'no git diff');
+
+    const reads = uses.filter((u) => u.name === 'Read').map((u) => String(u.input?.file_path ?? ''));
+    const expected = files.filter((f) => f.status !== 'D' && !f.path.endsWith('/'));
+    const unread = expected.filter((f) => !reads.some((r) => r === f.path || r.endsWith(`/${f.path}`)));
+    check(`${label} read every changed file`, expected.length > 0 && unread.length === 0, expected.length ? unread.map((f) => f.path).join(', ') : 'no FILES CHANGED in the packet');
+
+    const searched = uses.some((u) => u.name === 'Grep') || commands.some((c) => /\b(git\s+grep|grep|rg)\b/.test(c));
+    check(`${label} searched for entry points and callers`, searched);
+
+    const report = reportFor(events, dispatch.id);
+    const flow = section(report, 'Data flow');
+    const traces = (flow ?? '').split('\n').filter((l) => /^\s*-\s+\S/.test(l));
+    const traced = traces.some((l) => /(→|->)/.test(l) || /no untrusted input/i.test(l));
+    check(`${label} report traces untrusted data to a sink`, traced, !report ? 'no report with a VERDICT' : flow === null ? 'no "## Data flow" section' : traced ? '' : 'no source → sink line');
+  });
+  return results;
+}
+
 function readLedger(markdown) {
   const match = markdown.match(/```json party-ledger[^\n]*\n([\s\S]*?)\n```/);
   return match ? JSON.parse(match[1]) : null;
@@ -198,6 +276,7 @@ function main() {
     { name: 'plugin loaded', ok: JSON.stringify(init ?? {}).includes('rpg-party'), detail: init ? '' : 'no init event' },
     { name: 'run finished without error', ok: result?.subtype === 'success' && !result?.is_error, detail: result?.is_error ? String(result.result ?? 'is_error').slice(0, 120) : String(result?.subtype) },
     ...party,
+    ...rogueChecks(events),
     ...fixtureChecks(scenario, fixture),
   ];
   if (scenario === 'setup') {
