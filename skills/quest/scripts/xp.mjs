@@ -7,6 +7,7 @@
 //   xp.mjs award --from <handoff.md> [--root <dir>] [--dry-run] [--date YYYY-MM-DD]
 //   xp.mjs show [--root <dir>]
 //   xp.mjs flavor <on|off> [--root <dir>]
+//   xp.mjs lang [<code>|auto] [--root <dir>]
 //   xp.mjs rules
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -154,10 +155,39 @@ export function computeAwards(ledger) {
   return { xp, lines };
 }
 
+// Language the party talks to the human in. "auto" follows the language the human writes in.
+// Anything bound for the repository (code, commits, changelog, pull requests) stays in English
+// regardless, and so does every machine-read field of the quest log.
+export const AUTO_LANG = 'auto';
+const LANG_TAG = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
+
+// Returns the canonical BCP 47 tag ("pt-br" -> "pt-BR"), "auto", or null when the value is not a language code.
+export function normalizeLang(value) {
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  if (v.toLowerCase() === AUTO_LANG) return AUTO_LANG;
+  if (!LANG_TAG.test(v)) return null;
+  try {
+    return Intl.getCanonicalLocales(v)[0];
+  } catch {
+    return null;
+  }
+}
+
+export function langName(code) {
+  if (code === AUTO_LANG) return 'auto';
+  try {
+    const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(code);
+    return name && name !== code ? `${name} (${code})` : code;
+  } catch {
+    return code;
+  }
+}
+
 export function emptyRoster() {
   return {
     version: 1,
-    settings: { flavor: true },
+    settings: { flavor: true, lang: AUTO_LANG },
     members: Object.fromEntries(CLASSES.map((c) => [c, { xp: 0, level: 1, title: titleFor(c, 1) }])),
     quests: { completed: 0, abandoned: 0 },
     awarded: [],
@@ -169,6 +199,7 @@ function normalizeRoster(raw) {
   const base = emptyRoster();
   const roster = { ...base, ...raw };
   roster.settings = { ...base.settings, ...(raw.settings ?? {}) };
+  roster.settings.lang = normalizeLang(roster.settings.lang) ?? AUTO_LANG;
   roster.quests = { ...base.quests, ...(raw.quests ?? {}) };
   roster.awarded = Array.isArray(raw.awarded) ? raw.awarded : [];
   roster.history = Array.isArray(raw.history) ? raw.history : [];
@@ -264,6 +295,8 @@ export function renderSheet(roster) {
       out.push(`  ${h.date}  ${h.outcome.padEnd(9)}  ${h.quest_id}  ${h.title}`);
     }
   }
+  out.push('');
+  out.push(`Settings: flavor ${roster.settings.flavor ? 'on' : 'off'} · language ${langName(roster.settings.lang)}`);
   return out.join('\n');
 }
 
@@ -344,11 +377,25 @@ export function main(argv, { cwd = process.cwd(), stdout = console.log } = {}) {
       stdout(`Flavor text is now ${value}.`);
       return 0;
     }
+    case 'lang': {
+      const roster = loadRoster(root);
+      if (value === undefined) {
+        stdout(`Language: ${langName(roster.settings.lang)}.`);
+        return 0;
+      }
+      const lang = normalizeLang(value);
+      if (!lang) throw new Error(`lang needs a language code such as "it", "fr" or "pt-BR", or "auto" (got ${JSON.stringify(value)}).`);
+      roster.settings.lang = lang;
+      saveRoster(root, roster);
+      if (lang === AUTO_LANG) stdout('Language is now auto: the party answers in the language you write in.');
+      else stdout(`Language is now ${langName(lang)}. Code, commits, changelog and pull requests stay in English.`);
+      return 0;
+    }
     case 'rules':
       stdout(renderRules());
       return 0;
     default:
-      throw new Error('Usage: xp.mjs award --from <quest log> [--root <dir>] [--dry-run] | show | flavor <on|off> | rules');
+      throw new Error('Usage: xp.mjs award --from <quest log> [--root <dir>] [--dry-run] | show | flavor <on|off> | lang [<code>|auto] | rules');
   }
 }
 

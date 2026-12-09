@@ -89,14 +89,25 @@ Requires Node.js 18 or newer on your `PATH`, for the guard hook and the XP scrip
 | Command | What it does |
 |---|---|
 | `/rpg-party:quest <goal>` | start a quest in the current repository |
+| `/rpg-party:quest <goal> --lang <code>` | start a quest and have the party talk to you in that language, for this quest only |
 | `/rpg-party:quest --resume` | pick up the quest in `.party/HANDOFF.md` |
 | `/rpg-party:quest --abandon` | close the quest without XP and archive it; your files stay as they are |
 | `/rpg-party:roster` | show the party sheet: levels, titles, XP, recent quests |
 | `/rpg-party:roster rules` | show the XP table, level thresholds and titles |
 | `/rpg-party:roster flavor off` | keep the mechanics, drop the narration |
+| `/rpg-party:roster lang <code>` | always talk to you in this language (`it`, `fr`, `es`, `sv`, `pt-BR`, …) in this repository; `lang auto` goes back to the default |
 | `/rpg-party:setup [--test "<command>"]` | add the recommended permission rules to this project's settings, after showing you the change |
 
 All three skills are user-invoked only, so they cost nothing in sessions where you do not call them.
+
+### Language
+
+By default the Mage answers in the language you write in: give it a goal in Italian and the narration, the questions at the gates and the summaries come back in Italian. To pick a language regardless of how you write, set it for the repository with `/rpg-party:roster lang <code>` (any language code, such as `it`, `fr`, `es`, `de`, `sv` or `pt-BR`), or for one quest with `--lang <code>`. `/rpg-party:roster lang auto` restores the default.
+
+Some things stay in English on purpose:
+- what lands in your repository: code, comments, the commit message, the changelog entry and the pull request description (unless your `CLAUDE.md` or your recent commits use another language);
+- the quest log in `.party/`, with its ledger, phases, statuses and verdicts, which the scripts and the guard read;
+- the packets the Mage sends to the party and the reports they send back, which the Mage summarizes for you in your language.
 
 ### Recommended setup
 
@@ -115,7 +126,7 @@ All three skills are user-invoked only, so they cost nothing in sessions where y
 | `.party/HANDOFF.md` | the Mage | the active quest log: brief, map, forge log, verdicts, chronicle, spoils, plus a JSON ledger with the state |
 | `.party/stage.json` | the Mage | the open stage's perimeter, read by the guard hook |
 | `.party/archive/` | the Mage | finished and abandoned quest logs, ready to paste into a pull request |
-| `.party/roster.json` | `xp.mjs` | XP, levels, titles and the flavor setting for this repository |
+| `.party/roster.json` | `xp.mjs` | XP, levels, titles, and the flavor and language settings for this repository |
 
 On the first quest the Mage asks whether to add `.party/` to `.gitignore`. `/rpg-party:setup` writes only to `.claude/settings.json` and `.claude/settings.local.json`, and only after you confirm.
 

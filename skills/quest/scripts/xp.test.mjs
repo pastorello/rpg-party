@@ -11,9 +11,11 @@ import {
   applyAwards,
   computeAwards,
   emptyRoster,
+  langName,
   levelFor,
   loadRoster,
   main,
+  normalizeLang,
   parseLedger,
   renderSheet,
   titleFor,
@@ -148,6 +150,55 @@ test('main flavor toggles the setting', () => {
   main(['flavor', 'off'], { cwd: root, stdout: () => {} });
   assert.equal(loadRoster(root).settings.flavor, false);
   assert.throws(() => main(['flavor', 'maybe'], { cwd: root, stdout: () => {} }), /"on" or "off"/);
+});
+
+test('normalizeLang accepts language codes and auto, and canonicalizes them', () => {
+  assert.equal(normalizeLang('it'), 'it');
+  assert.equal(normalizeLang(' IT '), 'it');
+  assert.equal(normalizeLang('pt-br'), 'pt-BR');
+  assert.equal(normalizeLang('sv'), 'sv');
+  assert.equal(normalizeLang('AUTO'), 'auto');
+  for (const bad of ['', 'italian', 'i', 'it_IT', 'it; rm -rf /', '../x', 42, null, undefined]) {
+    assert.equal(normalizeLang(bad), null, String(bad));
+  }
+});
+
+test('main lang stores a language, auto restores the default, and bad codes are refused', () => {
+  const root = tempRoot();
+  assert.equal(loadRoster(root).settings.lang, 'auto');
+  const out = [];
+  main(['lang', 'it'], { cwd: root, stdout: (s) => out.push(s) });
+  assert.equal(loadRoster(root).settings.lang, 'it');
+  assert.match(out.join('\n'), /Italian \(it\)/);
+  main(['lang'], { cwd: root, stdout: (s) => out.push(s) });
+  assert.match(out.at(-1), /Language: Italian \(it\)/);
+  main(['lang', 'fr-ca'], { cwd: root, stdout: () => {} });
+  assert.equal(loadRoster(root).settings.lang, 'fr-CA');
+  main(['lang', 'auto'], { cwd: root, stdout: () => {} });
+  assert.equal(loadRoster(root).settings.lang, 'auto');
+  assert.throws(() => main(['lang', 'klingon please'], { cwd: root, stdout: () => {} }), /language code/);
+  assert.equal(loadRoster(root).settings.lang, 'auto');
+});
+
+test('loadRoster keeps flavor and falls back to auto for a missing or invalid language', () => {
+  const root = tempRoot();
+  main(['flavor', 'off'], { cwd: root, stdout: () => {} });
+  const path = join(root, '.party', 'roster.json');
+  const raw = JSON.parse(readFileSync(path, 'utf8'));
+  delete raw.settings.lang;
+  writeFileSync(path, JSON.stringify(raw));
+  assert.deepEqual(loadRoster(root).settings, { flavor: false, lang: 'auto' });
+  raw.settings.lang = '<script>';
+  writeFileSync(path, JSON.stringify(raw));
+  assert.equal(loadRoster(root).settings.lang, 'auto');
+});
+
+test('renderSheet shows the flavor and language settings', () => {
+  const roster = emptyRoster();
+  assert.match(renderSheet(roster), /Settings: flavor on · language auto/);
+  roster.settings = { flavor: false, lang: 'es' };
+  assert.match(renderSheet(roster), /Settings: flavor off · language Spanish \(es\)/);
+  assert.equal(langName('auto'), 'auto');
 });
 
 test('the CLI runs as an executable and reports errors on stderr', () => {

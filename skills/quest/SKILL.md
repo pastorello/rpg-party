@@ -2,7 +2,7 @@
 name: quest
 description: Lead an RPG-style party of subagents (Ranger, Warrior, Cleric, Rogue, Bard) through a software task, with the main session as the Mage. Keeps a quest log in .party/, runs build-review-fix loops with an escalation cap, and awards XP.
 disable-model-invocation: true
-argument-hint: "<goal> | --resume | --abandon"
+argument-hint: "<goal> [--lang <code>] | --resume | --abandon"
 allowed-tools:
   - Read(/${CLAUDE_SKILL_DIR}/**)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/xp.mjs *)
@@ -43,6 +43,7 @@ Arguments: `$ARGUMENTS`
 11. **Report problems plainly first, then flavor.** Flavor never hides a failure, never appears inside the ledger, a verdict, a packet or a commit message, and is skipped entirely when `flavor` is false.
 12. **If you lose track** (for example after context compaction), re-read `${CLAUDE_SKILL_DIR}/SKILL.md` and the ledger in `.party/HANDOFF.md` before acting.
 13. **One command per Bash call.** Don't chain with `&&`, `;` or pipes, and read files with the Read tool, not `cat`. That way each call matches the skill's allowed commands. Apply regexes, such as the Rogue rule, yourself to the output of `git diff`.
+14. **Language.** Talk to the human in the ledger's `lang`: a language code such as `it` means that language; `auto` means the language the human writes in. That covers your replies, narration, gate and escalation questions, and your summaries of the party's reports. Everything else stays in English: the ledger (keys and values: phases, statuses, verdicts, gate kinds), the quest log, the status line, every packet, and anything bound for the repository (code, comments, commit message, changelog, pull request), unless the project's `CLAUDE.md` sets another language for those. Never translate a report you paste into the log.
 
 ## State machine
 
@@ -69,7 +70,7 @@ After every step, print one status line: `[<quest_id> · <PHASE> · stage <n>/<t
 
 The full skeleton is `${CLAUDE_SKILL_DIR}/references/handoff-template.md`. Even if you cannot read it, the log must have:
 
-- **Ledger:** one fenced block opened with ```` ```json party-ledger ```` near the top. It must be valid JSON with these keys: `quest_id`, `title`, `goal`, `phase`, `outcome`, `flavor`, `base_ref`, `preexisting`, `scouted`, `chronicled`, `stage`, `fix_round`, `awaiting`, `dispatches`, `stages`, `open_issues`, `gates`, `assumptions`, `known_issues`.
+- **Ledger:** one fenced block opened with ```` ```json party-ledger ```` near the top. It must be valid JSON with these keys: `quest_id`, `title`, `goal`, `phase`, `outcome`, `flavor`, `lang`, `base_ref`, `preexisting`, `scouted`, `chronicled`, `stage`, `fix_round`, `awaiting`, `dispatches`, `stages`, `open_issues`, `gates`, `assumptions`, `known_issues`.
 - **Stage objects:** `{id, title, perimeter, approved_gates, criteria, status, rogue, rogue_reason, rounds, files, tests_added, blocking_fixed: {cleric, rogue}}`.
 - **Gate objects:** `{id, what, stage, kind, decision}`.
   - `kind` is one of `dependencies`, `migrations`, `api`, `delete`, `perimeter`, `commit`, `other`.
@@ -86,6 +87,8 @@ The full skeleton is `${CLAUDE_SKILL_DIR}/references/handoff-template.md`. Even 
 
 ## Entry: reading `$ARGUMENTS`
 
+First, if the arguments contain `--lang <code>`, remove both words from the goal and keep the code for **Camp**. It overrides the roster's language for this quest only.
+
 - **`--abandon`:** run **Abandon** below.
 - **`--resume`, or no arguments while `.party/HANDOFF.md` exists:** run **Resume** below.
 - **No arguments and no quest log:** ask the human for a goal.
@@ -95,7 +98,7 @@ The full skeleton is `${CLAUDE_SKILL_DIR}/references/handoff-template.md`. Even 
 ## 0 · Camp
 
 1. Read the project's `CLAUDE.md` if present. Party members load it too; it is the project card.
-2. Read `settings.flavor` from `.party/roster.json`. If the file is missing, flavor is on.
+2. Read `settings.flavor` and `settings.lang` from `.party/roster.json`. If the file or a key is missing, flavor is on and the language is `auto`. A `--lang <code>` argument wins over `settings.lang`. Copy both into the ledger as `flavor` and `lang`.
 3. Record `base_ref` from `git rev-parse HEAD`. If this is not a git repository or there is no commit yet, set it to `null` and warn the human: reviews will then rely on the Warrior's change list, which is weaker.
 4. Run `git status --porcelain`. Record every path already changed as `preexisting`. Those paths are never attributed to a stage.
 5. **First quest in this repo** (no `.party/` directory yet) and `.party/` neither ignored nor tracked (check with `git check-ignore -q .party/HANDOFF.md` and `git ls-files .party`): ask once whether to add `.party/` to `.gitignore`. Offer "Ignore it (Recommended)" and "Track quest logs in git".
