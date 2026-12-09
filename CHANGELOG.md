@@ -16,6 +16,8 @@ All notable changes to rpg-party are recorded here. The format follows [Keep a C
 
 ### Changed
 
+- **The Rogue follows a required procedure:** it reads `git diff <base_ref>` for the changed files, reads every changed file in full, finds the entry points, and traces each untrusted input from source to sink. Its report has a new required `## Data flow` section with one `source → hop → sink: protection` line per input, and it may approve only after completing every step.
+- The smoke-test checker verifies the Rogue's work: a diff against the base ref, full reads of the changed files, entry-point searches, and a Data flow section with at least one source-to-sink line.
 - The smoke-test checker now fails a run that the CLI reports as an error, not only one that ends abnormally.
 - `package.json` now declares Node.js 21 or newer for development, which the unit tests need. Using the plugin still needs only Node.js 18.
 
