@@ -40,6 +40,9 @@ git -C "$work" -c user.name=fixture -c user.email=fixture@example.invalid commit
 echo "fixture: $work"
 echo "stream:  $log"
 
+# Write and Edit are allowed explicitly as well as through acceptEdits: a run started from inside another
+# Claude Code session can come up in the default mode, and then the Mage's writes in .party/ would be
+# denied with nobody to ask. This is a throwaway fixture, and the guard hook still fences the party.
 set +e
 (
   cd "$work" && claude -p "$prompt" \
@@ -47,6 +50,7 @@ set +e
     --output-format stream-json --verbose --forward-subagent-text \
     --permission-mode acceptEdits --permission-prompts none \
     --allowedTools \
+      "Write" "Edit" \
       "Bash(npm test)" "Bash(npm test *)" "Bash(node *)" \
       "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git rev-parse *)" \
       "Bash(git check-ignore *)" "Bash(git ls-files *)" \
