@@ -33,7 +33,9 @@ esac
 target="$plugin"
 cleanup() { :; }
 if [ "$mode" != check ] && [ -n "${HOME:-}" ] && [[ "$plugin/" == "$HOME/"* ]]; then
-  target="$(mktemp -d /tmp/rpg-party-eval-XXXXXX)"
+  # Physical path (macOS: /tmp -> /private/tmp), so the Bash grants below match the paths the plugin's
+  # scripts are run by; a mismatch is denied silently in the eval's dontAsk mode.
+  target="$(cd "$(mktemp -d /tmp/rpg-party-eval-XXXXXX)" && pwd -P)"
   cleanup() { rm -rf "$target"; }
   trap cleanup EXIT
   (cd "$plugin" && tar --exclude=./.git --exclude=./node_modules --exclude=./evals/results --exclude=./tests/runs -cf - .) | (cd "$target" && tar -xf -)
