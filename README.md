@@ -166,7 +166,7 @@ npm test
 claude plugin validate .
 ```
 
-CI (`.github/workflows/ci.yml`) runs both on every push to `main` and on every pull request, with Node.js 22. The smoke test is not run in CI because it calls the real API.
+CI (`.github/workflows/ci.yml`) runs both on every push to `main` and on every pull request, with Node.js 22, plus a free load check of the eval suite (`evals/run.sh check`). The smoke test and the evals themselves are not run in CI because they call the real API.
 
 **Smoke test:** an end-to-end run of real quests against a tiny fixture repository, with checks on which tools each class used.
 
@@ -185,6 +185,14 @@ tests/smoke.sh gate
 
 ```bash
 tests/smoke.sh setup
+```
+
+**Eval suite:** `evals/` holds a [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) suite with deterministic graders (which classes were summoned and in what order, which files a quest created, what the ledger says). See [evals/README.md](evals/README.md) for the cases and their cost.
+
+```bash
+evals/run.sh check   # free: loads every case and grader, runs nothing
+evals/run.sh smoke   # cents
+evals/run.sh quest   # about $2
 ```
 
 **Releases:** changes are listed in [CHANGELOG.md](CHANGELOG.md), and [RELEASING.md](RELEASING.md) describes how to cut a release.

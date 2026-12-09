@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-party-for-a-question
+context:
+  scaffold_script: scaffold.sh
