@@ -1,5 +1,7 @@
 # rpg-party
 
+[![CI](https://github.com/pastorello/rpg-party/actions/workflows/ci.yml/badge.svg)](https://github.com/pastorello/rpg-party/actions/workflows/ci.yml)
+
 An RPG-style adventuring party of [Claude Code](https://code.claude.com) subagents for software work. Your main session plays the **Mage**: it takes the quest, scouts with a **Ranger**, sends a **Warrior** to build one stage at a time, has a **Cleric** (and a **Rogue**, when the ground is dangerous) review every stage, and lets a **Bard** write the chronicle. Every step lands in a shared quest log, every review loop has a hard cap, every irreversible decision stops for you, and the party earns XP, levels and titles along the way.
 
 The point is not the costume. It is the separation of concerns that a single prompt cannot keep: the one who plans does not build, the one who builds does not judge their own work, and the reviewers never read the builder's self-assessment.
@@ -158,6 +160,8 @@ npm test
 ```bash
 claude plugin validate .claude-plugin/plugin.json
 ```
+
+CI (`.github/workflows/ci.yml`) runs both on every push to `main` and on every pull request, with Node.js 22. The smoke test is not run in CI because it calls the real API.
 
 ```bash
 claude plugin validate .claude-plugin/marketplace.json
