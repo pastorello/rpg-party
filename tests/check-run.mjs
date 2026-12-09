@@ -136,8 +136,10 @@ function reportFor(events, id) {
   return candidates.filter((t) => /VERDICT:/.test(t)).at(-1) ?? '';
 }
 
+// Headings may be indented: recent Claude Code versions return a subagent's report inside a
+// "[Subagent hand-back]" frame with every line indented.
 function section(report, title) {
-  const match = report.match(new RegExp(`^##\\s+${title}\\s*\\n([\\s\\S]*?)(?=^##\\s|^VERDICT:|(?![\\s\\S]))`, 'm'));
+  const match = report.match(new RegExp(`^[ \\t]*##\\s+${title}\\s*\\n([\\s\\S]*?)(?=^[ \\t]*##\\s|^[ \\t]*VERDICT:|(?![\\s\\S]))`, 'm'));
   return match ? match[1] : null;
 }
 

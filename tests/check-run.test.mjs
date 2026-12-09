@@ -124,6 +124,12 @@ test('rogueChecks finds the report in the Agent tool_result too', () => {
   assert.equal(checks['rogue report traces untrusted data to a sink'].ok, true);
 });
 
+test('rogueChecks reads an indented report, as returned inside a subagent hand-back frame', () => {
+  const framed = ['[Subagent hand-back]', ...goodReport.split('\n').map((l) => (l ? `  ${l}` : l))].join('\n');
+  const checks = rogueRun({ tools: thorough, report: framed, viaToolResult: true });
+  assert.equal(checks['rogue report traces untrusted data to a sink'].ok, true, checks['rogue report traces untrusted data to a sink'].detail);
+});
+
 test('rogueChecks fails the shallow Rogue from the v0.1.0 happy run (two Reads, no diff)', () => {
   const checks = rogueRun({
     tools: [['Read', { file_path: '/tmp/fixture/src/query.js' }], ['Read', { file_path: '/tmp/fixture/test/query.test.js' }]],
