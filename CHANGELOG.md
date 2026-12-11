@@ -2,20 +2,24 @@
 
 All notable changes to rpg-party are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Each release is tagged `rpg-party--v<version>`.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-11
 
 ### Added
 
 - **Language setting:** the party talks to you in the language you write in by default. `/rpg-party:roster lang <code>` sets a language for the repository (any language code, such as `it`, `fr`, `es`, `sv` or `pt-BR`), `/rpg-party:quest <goal> --lang <code>` sets it for one quest, and `/rpg-party:roster lang auto` restores the default. The setting is stored in `.party/roster.json` and copied into the quest ledger as `lang`.
 - **Shared roster:** `/rpg-party:roster shared on` keeps XP, levels and recent quests in one roster in the plugin's data directory, shared by every repository where it is on, so the same party levels up wherever you work. Flavor and language stay per repository; awards are keyed by a hash of the repository plus the quest id, so no local path is stored and quest ids never collide. XP already earned in a repository is not moved, and `shared off` brings it back. `xp.mjs` takes a new `--data-dir` flag, with `CLAUDE_PLUGIN_DATA` as fallback, and fails instead of writing locally when neither is set.
-- **`/rpg-party:setup` survives upgrades:** the XP rule in `.claude/settings.local.json` now uses `*` in place of the plugin version (`…/plugins/cache/rpg-party/rpg-party/*/skills/quest/scripts/xp.mjs *`), so it keeps matching after an upgrade. Claude Code refuses a path that climbs out with `..`, so the wildcard does not reach scripts outside the plugin cache. Rerun `/rpg-party:setup` once after upgrading to 0.3.0 to replace the old per-version rule.
 - The roster sheet ends with a `Settings:` line showing flavor, language and whether the roster is local or shared.
 - Plugin icon at `.claude-plugin/icon.png`.
 
 ### Changed
 
+- **`/rpg-party:setup` survives upgrades:** the XP rule in `.claude/settings.local.json` now uses `*` in place of the plugin version (`…/plugins/cache/rpg-party/rpg-party/*/skills/quest/scripts/xp.mjs *`), so it keeps matching after an upgrade. Claude Code refuses a path that climbs out with `..`, so the wildcard does not reach scripts outside the plugin cache.
 - The Mage's rules state what follows your language (replies, narration, gate questions, summaries) and what stays in English (the quest log and its ledger, packets and reports, and everything bound for the repository: code, commit message, changelog, pull request).
 - The Bard writes in English unless the repository's recent commits are clearly in another language.
+
+### Upgrading
+
+Rerun `/rpg-party:setup` once after upgrading to 0.3.0: it replaces the old per-version XP rule with one that matches every version, so later upgrades need no rerun.
 
 ## [0.2.0] - 2026-12-09
 
@@ -60,5 +64,6 @@ First release.
 - **XP, levels and titles**, awarded once per quest by a deterministic script from ledger facts; `/rpg-party:roster [rules | flavor on|off]`.
 - **Cost controls:** cheaper models for scouting, security review and the chronicle, per-class turn caps, a light path for single-file tasks, and at most 5 stages and 15 dispatches per quest.
 
+[0.3.0]: https://github.com/pastorello/rpg-party/compare/rpg-party--v0.2.0...rpg-party--v0.3.0
 [0.2.0]: https://github.com/pastorello/rpg-party/compare/rpg-party--v0.1.0...rpg-party--v0.2.0
 [0.1.0]: https://github.com/pastorello/rpg-party/releases/tag/rpg-party--v0.1.0
