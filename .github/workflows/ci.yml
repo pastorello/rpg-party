@@ -28,10 +28,6 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # directory-edition/ is generated from the sources; fail if it was not rebuilt.
-      - name: Check directory edition is up to date
-        run: node scripts/build-directory-edition.mjs --check
-
       # The validator needs no API key. Latest CLI on purpose, so new
       # plugin directory rules show up here before a submission does.
       - name: Install Claude Code CLI
@@ -41,9 +37,6 @@ jobs:
         run: |
           claude --version
           claude plugin validate .
-
-      - name: Validate directory edition
-        run: claude plugin validate directory-edition
 
       # Loads every eval case and grader with the real loader and stops
       # before the first run (--max-cost-usd 0): no API key, no model calls.

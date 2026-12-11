@@ -14,10 +14,7 @@ On a branch from an up-to-date `main`:
    ```bash
    npm test
    claude plugin validate .
-   claude plugin validate directory-edition
    ```
-
-   The version and the edition come from the same sources, so rebuild the directory edition after the bump (`node scripts/build-directory-edition.mjs`) and commit it. Submit the `directory-edition` folder, not the repository root, to the plugin directory.
 
 5. If skills, agents or hooks changed, run the smoke tests locally. They call the real API, so they need a signed-in `claude` and cost money:
 
