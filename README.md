@@ -84,6 +84,16 @@ claude --plugin-dir /path/to/rpg-party
 
 Requires Node.js 18 or newer on your `PATH`, for the guard hook and the XP script.
 
+### Directory edition
+
+The Claude plugin directory accepts only Markdown, JSON and images from publishers that are not Verified organizations, so the folder submitted there is `directory-edition/`, a Markdown-only build of this plugin. Compared with the full plugin it has:
+
+- **no guard hook:** the party's rules are instructions the agents follow and the Mage checks against `git status` after each stage, not hard blocks;
+- **no XP script:** the Mage applies the same XP table to the ledger and writes `.party/roster.json` itself;
+- **no `/rpg-party:setup`:** git and test commands ask for permission as usual.
+
+Install from this repository's marketplace, as above, to get the full plugin.
+
 ## Use
 
 | Command | What it does |
@@ -176,6 +186,14 @@ npm test
 ```bash
 claude plugin validate .
 ```
+
+**Directory edition:** `directory-edition/` is generated, never edited by hand. After changing an agent, a skill or its references, rebuild it and commit the result:
+
+```bash
+node scripts/build-directory-edition.mjs
+```
+
+The script copies the agents and the quest skill with a few exact-string edits that remove references to the hook and the scripts. Each edit must match exactly once, so if you reword one of those sentences the build fails and tells you which edit to update in `EDITS`. The XP numbers, the sample Spoils block and the sample sheet are rendered from `xp.mjs`. The roster skill and the README of the edition come from `editions/directory/`. The build then lints the result against the directory's rules (file types, `allowed-tools`, hooks, download-and-execute patterns). `npm test` and CI fail when the folder is stale.
 
 CI (`.github/workflows/ci.yml`) runs both on every push to `main` and on every pull request, with Node.js 22, plus a free load check of the eval suite (`evals/run.sh check`). The smoke test and the evals themselves are not run in CI because they call the real API.
 

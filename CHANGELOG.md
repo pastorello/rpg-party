@@ -8,6 +8,8 @@ All notable changes to rpg-party are recorded here. The format follows [Keep a C
 
 - **Language setting:** the party talks to you in the language you write in by default. `/rpg-party:roster lang <code>` sets a language for the repository (any language code, such as `it`, `fr`, `es`, `sv` or `pt-BR`), `/rpg-party:quest <goal> --lang <code>` sets it for one quest, and `/rpg-party:roster lang auto` restores the default. The setting is stored in `.party/roster.json` and copied into the quest ledger as `lang`.
 - The roster sheet ends with a `Settings:` line showing flavor and language.
+- **Directory edition** in `directory-edition/`, the folder to submit to the Claude plugin directory, which accepts only Markdown, JSON and images from organizations that are not Verified. It has no guard hook, no XP script and no `/rpg-party:setup`: the agents' rules are instructions the Mage checks against git, and the Mage applies the XP table itself. `scripts/build-directory-edition.mjs` generates it from the main sources, and CI fails when it is stale or breaks a directory rule.
+- Plugin icon at `.claude-plugin/icon.png`.
 
 ### Changed
 
