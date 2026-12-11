@@ -2,14 +2,21 @@
 // rpg-party XP ledger.
 // Reads the `json party-ledger` block of a quest log, awards XP deterministically,
 // and renders the party sheet. The roster lives in <root>/.party/roster.json.
+// With `shared on`, XP, levels and history live instead in <data-dir>/roster.json, the
+// plugin's persistent data directory, so the party grows across repositories. Per-repo
+// settings (flavor, lang, shared) always stay in <root>/.party/roster.json.
 //
 // Usage:
-//   xp.mjs award --from <handoff.md> [--root <dir>] [--dry-run] [--date YYYY-MM-DD]
-//   xp.mjs show [--root <dir>]
+//   xp.mjs award --from <handoff.md> [--root <dir>] [--data-dir <dir>] [--dry-run] [--date YYYY-MM-DD]
+//   xp.mjs show [--root <dir>] [--data-dir <dir>]
 //   xp.mjs flavor <on|off> [--root <dir>]
 //   xp.mjs lang [<code>|auto] [--root <dir>]
+//   xp.mjs shared [on|off] [--root <dir>] [--data-dir <dir>]
 //   xp.mjs rules
+//
+// --data-dir falls back to the CLAUDE_PLUGIN_DATA environment variable.
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -187,7 +194,7 @@ export function langName(code) {
 export function emptyRoster() {
   return {
     version: 1,
-    settings: { flavor: true, lang: AUTO_LANG },
+    settings: { flavor: true, lang: AUTO_LANG, shared: false },
     members: Object.fromEntries(CLASSES.map((c) => [c, { xp: 0, level: 1, title: titleFor(c, 1) }])),
     quests: { completed: 0, abandoned: 0 },
     awarded: [],
@@ -200,6 +207,7 @@ function normalizeRoster(raw) {
   const roster = { ...base, ...raw };
   roster.settings = { ...base.settings, ...(raw.settings ?? {}) };
   roster.settings.lang = normalizeLang(roster.settings.lang) ?? AUTO_LANG;
+  roster.settings.shared = roster.settings.shared === true;
   roster.quests = { ...base.quests, ...(raw.quests ?? {}) };
   roster.awarded = Array.isArray(raw.awarded) ? raw.awarded : [];
   roster.history = Array.isArray(raw.history) ? raw.history : [];
@@ -216,8 +224,7 @@ export function rosterPath(root) {
   return join(root, '.party', 'roster.json');
 }
 
-export function loadRoster(root) {
-  const path = rosterPath(root);
+function readRosterFile(path) {
   if (!existsSync(path)) return emptyRoster();
   try {
     return normalizeRoster(JSON.parse(readFileSync(path, 'utf8')));
@@ -226,13 +233,70 @@ export function loadRoster(root) {
   }
 }
 
+export function loadRoster(root) {
+  return readRosterFile(rosterPath(root));
+}
+
 export function saveRoster(root, roster) {
   mkdirSync(join(root, '.party'), { recursive: true });
   writeFileSync(rosterPath(root), `${JSON.stringify(roster, null, 2)}\n`);
 }
 
-export function applyAwards(roster, ledger, awards, date) {
-  if (roster.awarded.includes(ledger.quest_id)) {
+// The shared roster: XP, levels, quest counts, history and the awarded list, kept in the
+// plugin's persistent data directory. It never holds settings: those belong to each repo.
+export function sharedRosterPath(dataDir) {
+  return join(dataDir, 'roster.json');
+}
+
+// A short, stable key for a repository, so quest ids from different repositories never collide
+// in the shared roster, and no local path is stored in it.
+export function repoKey(root) {
+  let path = resolve(root);
+  try {
+    path = realpathSync(path);
+  } catch {
+    // keep the resolved path
+  }
+  return createHash('sha256').update(path).digest('hex').slice(0, 12);
+}
+
+export function resolveDataDir(dataDir, env = process.env) {
+  const dir = dataDir ?? env.CLAUDE_PLUGIN_DATA;
+  if (typeof dir !== 'string' || dir.trim() === '' || dir.includes('${')) return null;
+  return dir;
+}
+
+function requireDataDir(dataDir) {
+  if (!dataDir) {
+    throw new Error('The shared roster needs the plugin data directory: pass --data-dir <dir> or set CLAUDE_PLUGIN_DATA. Nothing was written. Run "shared off" to keep the roster in this repository.');
+  }
+  return dataDir;
+}
+
+// The roster a repository plays with: its own settings, and its own XP or the shared XP.
+export function loadParty(root, dataDir) {
+  const local = loadRoster(root);
+  if (!local.settings.shared) return { roster: local, shared: false, awardKey: (id) => id };
+  const dir = requireDataDir(dataDir);
+  const roster = readRosterFile(sharedRosterPath(dir));
+  roster.settings = local.settings;
+  const key = repoKey(root);
+  return { roster, shared: true, awardKey: (id) => `${key}/${id}` };
+}
+
+export function saveParty(root, dataDir, party, roster) {
+  if (!party.shared) {
+    saveRoster(root, roster);
+    return;
+  }
+  const dir = requireDataDir(dataDir);
+  const { settings, ...progress } = roster;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(sharedRosterPath(dir), `${JSON.stringify(progress, null, 2)}\n`);
+}
+
+export function applyAwards(roster, ledger, awards, date, key = ledger.quest_id) {
+  if (roster.awarded.includes(key)) {
     return { roster, applied: false, levelUps: [] };
   }
   const next = structuredClone(roster);
@@ -247,7 +311,7 @@ export function applyAwards(roster, ledger, awards, date) {
   }
   if (ledger.outcome === 'COMPLETE') next.quests.completed += 1;
   else next.quests.abandoned += 1;
-  next.awarded.push(ledger.quest_id);
+  next.awarded.push(key);
   const gained = Object.fromEntries(CLASSES.filter((c) => awards.xp[c] > 0).map((c) => [c, awards.xp[c]]));
   next.history.unshift({
     quest_id: ledger.quest_id,
@@ -296,7 +360,9 @@ export function renderSheet(roster) {
     }
   }
   out.push('');
-  out.push(`Settings: flavor ${roster.settings.flavor ? 'on' : 'off'} · language ${langName(roster.settings.lang)}`);
+  out.push(
+    `Settings: flavor ${roster.settings.flavor ? 'on' : 'off'} · language ${langName(roster.settings.lang)} · roster ${roster.settings.shared ? 'shared' : 'local'}`,
+  );
   return out.join('\n');
 }
 
@@ -338,28 +404,31 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') args.dryRun = true;
-    else if (a === '--from' || a === '--root' || a === '--date') {
+    else if (a === '--from' || a === '--root' || a === '--date' || a === '--data-dir') {
       if (i + 1 >= argv.length) throw new Error(`${a} needs a value.`);
-      args[a.slice(2)] = argv[++i];
+      args[a === '--data-dir' ? 'dataDir' : a.slice(2)] = argv[++i];
     } else args._.push(a);
   }
   return args;
 }
 
-export function main(argv, { cwd = process.cwd(), stdout = console.log } = {}) {
+export function main(argv, { cwd = process.cwd(), stdout = console.log, env = process.env } = {}) {
   const args = parseArgs(argv);
   const [command, value] = args._;
   const root = resolve(cwd, args.root ?? '.');
+  // An empty --data-dir (an unset variable expanded by the shell) means "not given", never the cwd.
+  const flagDir = typeof args.dataDir === 'string' && args.dataDir.trim() !== '' && !args.dataDir.includes('${') ? resolve(cwd, args.dataDir) : undefined;
+  const dataDir = resolveDataDir(flagDir, env);
 
   switch (command) {
     case 'award': {
       if (!args.from) throw new Error('award needs --from <quest log>.');
       const ledger = parseLedger(readFileSync(resolve(cwd, args.from), 'utf8'));
       const awards = computeAwards(ledger);
-      const roster = loadRoster(root);
+      const party = loadParty(root, dataDir);
       const date = args.date ?? new Date().toISOString().slice(0, 10);
-      const result = applyAwards(roster, ledger, awards, date);
-      if (result.applied && !args.dryRun) saveRoster(root, result.roster);
+      const result = applyAwards(party.roster, ledger, awards, date, party.awardKey(ledger.quest_id));
+      if (result.applied && !args.dryRun) saveParty(root, dataDir, party, result.roster);
       stdout(renderAwards(awards, result.levelUps, result.applied, ledger.quest_id));
       if (args.dryRun) stdout('(dry run: roster not written)');
       stdout('');
@@ -367,7 +436,7 @@ export function main(argv, { cwd = process.cwd(), stdout = console.log } = {}) {
       return 0;
     }
     case 'show':
-      stdout(renderSheet(loadRoster(root)));
+      stdout(renderSheet(loadParty(root, dataDir).roster));
       return 0;
     case 'flavor': {
       if (value !== 'on' && value !== 'off') throw new Error('flavor needs "on" or "off".');
@@ -391,11 +460,28 @@ export function main(argv, { cwd = process.cwd(), stdout = console.log } = {}) {
       else stdout(`Language is now ${langName(lang)}. Code, commits, changelog and pull requests stay in English.`);
       return 0;
     }
+    case 'shared': {
+      const roster = loadRoster(root);
+      if (value === undefined) {
+        stdout(`Roster: ${roster.settings.shared ? 'shared across repositories' : 'local to this repository'}.`);
+        return 0;
+      }
+      if (value !== 'on' && value !== 'off') throw new Error('shared needs "on" or "off".');
+      if (value === 'on') requireDataDir(dataDir);
+      roster.settings.shared = value === 'on';
+      saveRoster(root, roster);
+      if (value === 'on') {
+        stdout('The roster is now shared: XP from this repository joins the party you lead in every repository with shared on. XP already earned here stays in this repository and is not moved.');
+      } else {
+        stdout('The roster is now local to this repository. The shared roster is kept, and comes back when you turn shared on again.');
+      }
+      return 0;
+    }
     case 'rules':
       stdout(renderRules());
       return 0;
     default:
-      throw new Error('Usage: xp.mjs award --from <quest log> [--root <dir>] [--dry-run] | show | flavor <on|off> | lang [<code>|auto] | rules');
+      throw new Error('Usage: xp.mjs award --from <quest log> [--root <dir>] [--data-dir <dir>] [--dry-run] | show | flavor <on|off> | lang [<code>|auto] | shared [on|off] | rules');
   }
 }
 

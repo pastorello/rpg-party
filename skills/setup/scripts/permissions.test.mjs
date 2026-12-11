@@ -10,6 +10,7 @@ import {
   detectTestCommand,
   isStaleXpRule,
   localRules,
+  xpRulePath,
   main,
   sharedRules,
   validateTestCommand,
@@ -158,4 +159,13 @@ test('the CLI runs from any directory and reports errors on stderr', () => {
   const bad = spawnSync(process.execPath, [SCRIPT, 'plan', '--project', dir, '--test', 'a;b'], { encoding: 'utf8' });
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /^permissions\.mjs: --test/);
+});
+
+test('the XP rule of an installed plugin matches every version', () => {
+  const installed = '/home/u/.claude/plugins/cache/rpg-party/rpg-party/0.2.0/skills/quest/scripts/xp.mjs';
+  const wild = '/home/u/.claude/plugins/cache/rpg-party/rpg-party/*/skills/quest/scripts/xp.mjs';
+  assert.equal(xpRulePath(installed), wild);
+  assert.deepEqual(localRules(installed), [`Bash(${wild} *)`, `Bash(node ${wild} *)`]);
+  assert.ok(isStaleXpRule(`Bash(${installed} *)`, localRules(installed)), 'the old per-version rule is replaced');
+  assert.equal(xpRulePath('/src/rpg-party/skills/quest/scripts/xp.mjs'), '/src/rpg-party/skills/quest/scripts/xp.mjs', 'a --plugin-dir checkout keeps its exact path');
 });

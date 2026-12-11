@@ -64,7 +64,7 @@ After every step, print one status line: `[<quest_id> · <PHASE> · stage <n>/<t
 | `.party/HANDOFF.md` | Mage | the active quest log, from `${CLAUDE_SKILL_DIR}/references/handoff-template.md` |
 | `.party/stage.json` | Mage | the open stage's perimeter, read by the guard hook |
 | `.party/archive/` | Mage | finished and abandoned quest logs |
-| `.party/roster.json` | `xp.mjs` only | XP, levels, titles, flavor setting |
+| `.party/roster.json` | `xp.mjs` only | XP, levels, titles, and the flavor, language and shared settings (with shared on, XP lives in the plugin's data directory) |
 
 ## Quest log contract
 
@@ -186,7 +186,7 @@ Dispatch `rpg-party:bard` with the Bard packet. Paste its report into section 6,
 ## 7 · Spoils
 
 1. In the ledger, set `outcome` and `phase` to `COMPLETE`. Make sure `.party/stage.json` is `{"open": false}`.
-2. Run exactly `${CLAUDE_SKILL_DIR}/scripts/xp.mjs award --from .party/HANDOFF.md`, as one command (the script is executable, so no `node` prefix is needed). If it fails, relay its stderr verbatim and fix the ledger, never the roster. Paste the "Spoils" part of its output into section 7.
+2. Run exactly `${CLAUDE_SKILL_DIR}/scripts/xp.mjs award --from .party/HANDOFF.md --data-dir "${CLAUDE_PLUGIN_DATA}"`, as one command (the script is executable, so no `node` prefix is needed). If it fails, relay its stderr verbatim and fix the ledger, never the roster. Paste the "Spoils" part of its output into section 7.
 3. Archive the log: create `.party/archive/` and move the log to `.party/archive/<YYYY-MM-DD>-<slug>.md`.
 4. Tell the human, plainly:
    - what changed (the files);

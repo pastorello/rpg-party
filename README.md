@@ -95,6 +95,7 @@ Requires Node.js 18 or newer on your `PATH`, for the guard hook and the XP scrip
 | `/rpg-party:roster` | show the party sheet: levels, titles, XP, recent quests |
 | `/rpg-party:roster rules` | show the XP table, level thresholds and titles |
 | `/rpg-party:roster flavor off` | keep the mechanics, drop the narration |
+| `/rpg-party:roster shared on` | share one party across all your repositories: XP from every repository with shared on adds up; `shared off` goes back to this repository's own roster |
 | `/rpg-party:roster lang <code>` | always talk to you in this language (`it`, `fr`, `es`, `sv`, `pt-BR`, …) in this repository; `lang auto` goes back to the default |
 | `/rpg-party:setup [--test "<command>"]` | add the recommended permission rules to this project's settings, after showing you the change |
 
@@ -116,7 +117,7 @@ Some things stay in English on purpose:
   - `.claude/settings.json`: the test command (for example `Bash(npm test *)`) and read-only git (`status`, `diff`, `log`, `show`, `rev-parse`, `ls-files`, `check-ignore`);
   - `.claude/settings.local.json`: the XP script, by its absolute path on your machine.
 
-  It shows the exact change and writes only what you approve. It only adds `allow` rules and never overrides your `deny` or `ask` rules. Rerun it after upgrading the plugin, since the XP script's path changes with the version. Pass `--test "<command>"` if it cannot detect your test command.
+  It shows the exact change and writes only what you approve. It only adds `allow` rules and never overrides your `deny` or `ask` rules. The XP rule matches every installed version of the plugin, so upgrades need no rerun. Pass `--test "<command>"` if it cannot detect your test command.
 - **Background subagents:** in interactive sessions subagents run in the background, so the Mage records who it is waiting for in the quest log and continues when their reports arrive. To make the Mage wait in the foreground instead, start Claude Code with `CLAUDE_CODE_FORK_SUBAGENT=0`.
 
 ## What it writes in your repository
@@ -126,7 +127,7 @@ Some things stay in English on purpose:
 | `.party/HANDOFF.md` | the Mage | the active quest log: brief, map, forge log, verdicts, chronicle, spoils, plus a JSON ledger with the state |
 | `.party/stage.json` | the Mage | the open stage's perimeter, read by the guard hook |
 | `.party/archive/` | the Mage | finished and abandoned quest logs, ready to paste into a pull request |
-| `.party/roster.json` | `xp.mjs` | XP, levels, titles, and the flavor and language settings for this repository |
+| `.party/roster.json` | `xp.mjs` | XP, levels, titles, and the flavor, language and shared settings for this repository |
 
 On the first quest the Mage asks whether to add `.party/` to `.gitignore`. `/rpg-party:setup` writes only to `.claude/settings.json` and `.claude/settings.local.json`, and only after you confirm.
 
@@ -154,6 +155,8 @@ XP is awarded once per quest by `skills/quest/scripts/xp.mjs`, and only from fac
 There is deliberately no bonus for first-pass approval, which would tempt the Mage to write weaker criteria, and no penalty for escalating to you. Party members never see XP while they work.
 
 Ten levels, with a title every two levels: the Cleric goes from Acolyte to Exalted, the Rogue from Cutpurse to Master of Locks. Run `/rpg-party:roster rules` for the full table.
+
+Each repository has its own party by default. With `/rpg-party:roster shared on`, XP, levels and recent quests go instead to one roster in the plugin's data directory (`~/.claude/plugins/data/`), shared by every repository where shared is on, so the same party levels up wherever you work. Flavor and language stay per repository. The shared roster stores a short hash for each repository, never its path. XP already earned in a repository is not moved, and `shared off` brings the repository's own roster back. Uninstalling the plugin deletes the data directory unless you pass `--keep-data`.
 
 ## Cost
 

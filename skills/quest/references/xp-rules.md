@@ -24,4 +24,5 @@ The script only knows what the ledger says, so record these facts as they happen
 - **No reward for the number of stages.**
 - **No penalty for escalating.** Asking the Guildmaster at a gate is good play, and putting a gate to the human earns the Mage a little XP.
 - **Party members never see XP** while they work. Packets never mention it.
-- **Once per quest.** XP is keyed on `quest_id`; running `award` twice is harmless.
+- **Once per quest.** XP is keyed on `quest_id` (in the shared roster, on a hash of the repository plus `quest_id`); running `award` twice is harmless.
+- **Shared roster.** With `shared on`, `award` writes to the roster in the plugin's data directory instead of `.party/roster.json`. Always pass `--data-dir` as the skill says; the script refuses to fall back to the local roster.
