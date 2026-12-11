@@ -8,6 +8,7 @@ All notable changes to rpg-party are recorded here. The format follows [Keep a C
 
 - **Language setting:** the party talks to you in the language you write in by default. `/rpg-party:roster lang <code>` sets a language for the repository (any language code, such as `it`, `fr`, `es`, `sv` or `pt-BR`), `/rpg-party:quest <goal> --lang <code>` sets it for one quest, and `/rpg-party:roster lang auto` restores the default. The setting is stored in `.party/roster.json` and copied into the quest ledger as `lang`.
 - The roster sheet ends with a `Settings:` line showing flavor and language.
+- Plugin icon at `.claude-plugin/icon.png`.
 
 ### Changed
 
