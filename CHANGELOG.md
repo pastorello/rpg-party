@@ -7,7 +7,8 @@ All notable changes to rpg-party are recorded here. The format follows [Keep a C
 ### Added
 
 - **Language setting:** the party talks to you in the language you write in by default. `/rpg-party:roster lang <code>` sets a language for the repository (any language code, such as `it`, `fr`, `es`, `sv` or `pt-BR`), `/rpg-party:quest <goal> --lang <code>` sets it for one quest, and `/rpg-party:roster lang auto` restores the default. The setting is stored in `.party/roster.json` and copied into the quest ledger as `lang`.
-- The roster sheet ends with a `Settings:` line showing flavor and language.
+- **Shared roster:** `/rpg-party:roster shared on` keeps XP, levels and recent quests in one roster in the plugin's data directory, shared by every repository where it is on, so the same party levels up wherever you work. Flavor and language stay per repository; awards are keyed by a hash of the repository plus the quest id, so no local path is stored and quest ids never collide. XP already earned in a repository is not moved, and `shared off` brings it back. `xp.mjs` takes a new `--data-dir` flag, with `CLAUDE_PLUGIN_DATA` as fallback, and fails instead of writing locally when neither is set.
+- The roster sheet ends with a `Settings:` line showing flavor, language and whether the roster is local or shared.
 - Plugin icon at `.claude-plugin/icon.png`.
 
 ### Changed

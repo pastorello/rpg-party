@@ -18,6 +18,8 @@ import {
   normalizeLang,
   parseLedger,
   renderSheet,
+  repoKey,
+  resolveDataDir,
   titleFor,
 } from './xp.mjs';
 
@@ -187,7 +189,7 @@ test('loadRoster keeps flavor and falls back to auto for a missing or invalid la
   const raw = JSON.parse(readFileSync(path, 'utf8'));
   delete raw.settings.lang;
   writeFileSync(path, JSON.stringify(raw));
-  assert.deepEqual(loadRoster(root).settings, { flavor: false, lang: 'auto' });
+  assert.deepEqual(loadRoster(root).settings, { flavor: false, lang: 'auto', shared: false });
   raw.settings.lang = '<script>';
   writeFileSync(path, JSON.stringify(raw));
   assert.equal(loadRoster(root).settings.lang, 'auto');
@@ -195,9 +197,9 @@ test('loadRoster keeps flavor and falls back to auto for a missing or invalid la
 
 test('renderSheet shows the flavor and language settings', () => {
   const roster = emptyRoster();
-  assert.match(renderSheet(roster), /Settings: flavor on · language auto/);
-  roster.settings = { flavor: false, lang: 'es' };
-  assert.match(renderSheet(roster), /Settings: flavor off · language Spanish \(es\)/);
+  assert.match(renderSheet(roster), /Settings: flavor on · language auto · roster local/);
+  roster.settings = { flavor: false, lang: 'es', shared: true };
+  assert.match(renderSheet(roster), /Settings: flavor off · language Spanish \(es\) · roster shared/);
   assert.equal(langName('auto'), 'auto');
 });
 
@@ -210,4 +212,57 @@ test('the CLI runs as an executable and reports errors on stderr', () => {
   const bad = spawnSync(SCRIPT, ['award'], { cwd: root, encoding: 'utf8' });
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /needs --from/);
+});
+
+test('shared on needs a data dir and writes nothing without one', () => {
+  const root = tempRoot();
+  assert.throws(() => main(['shared', 'on'], { cwd: root, stdout: () => {}, env: {} }), /--data-dir/);
+  assert.equal(existsSync(join(root, '.party', 'roster.json')), false);
+  assert.throws(() => main(['shared', 'on', '--data-dir', ''], { cwd: root, stdout: () => {}, env: {} }), /--data-dir/);
+  assert.throws(() => main(['shared', 'maybe'], { cwd: root, stdout: () => {}, env: {} }), /"on" or "off"/);
+});
+
+test('resolveDataDir prefers the flag, falls back to CLAUDE_PLUGIN_DATA, and ignores an unsubstituted placeholder', () => {
+  assert.equal(resolveDataDir('/a', { CLAUDE_PLUGIN_DATA: '/b' }), '/a');
+  assert.equal(resolveDataDir(undefined, { CLAUDE_PLUGIN_DATA: '/b' }), '/b');
+  assert.equal(resolveDataDir(undefined, {}), null);
+  assert.equal(resolveDataDir('${CLAUDE_PLUGIN_DATA}', {}), null);
+});
+
+test('a shared roster collects XP across repositories, keyed by repository, and keeps settings per repository', () => {
+  const data = tempRoot();
+  const repoA = tempRoot();
+  const repoB = tempRoot();
+  const quiet = { stdout: () => {}, env: {} };
+  for (const root of [repoA, repoB]) {
+    writeFileSync(join(root, 'log.md'), questLog(completeLedger));
+    main(['shared', 'on', '--data-dir', data], { cwd: root, ...quiet });
+  }
+  main(['lang', 'it'], { cwd: repoA, ...quiet });
+
+  main(['award', '--from', 'log.md', '--data-dir', data], { cwd: repoA, ...quiet });
+  main(['award', '--from', 'log.md', '--data-dir', data], { cwd: repoA, ...quiet });
+  main(['award', '--from', 'log.md'], { cwd: repoB, stdout: () => {}, env: { CLAUDE_PLUGIN_DATA: data } });
+
+  const shared = JSON.parse(readFileSync(join(data, 'roster.json'), 'utf8'));
+  assert.equal(shared.members.mage.xp, 120, 'same quest id in two repositories counts twice, the same repository once');
+  assert.deepEqual(shared.awarded, [`${repoKey(repoA)}/${completeLedger.quest_id}`, `${repoKey(repoB)}/${completeLedger.quest_id}`]);
+  assert.equal(shared.settings, undefined, 'settings never go to the shared roster');
+  assert.equal(JSON.stringify(shared).includes(repoA), false, 'no local path is stored');
+  assert.match(repoKey(repoA), /^[0-9a-f]{12}$/);
+
+  const localA = JSON.parse(readFileSync(join(repoA, '.party', 'roster.json'), 'utf8'));
+  assert.equal(localA.members.mage.xp, 0, 'the local roster earns nothing while shared is on');
+  assert.equal(localA.settings.lang, 'it');
+
+  const out = [];
+  main(['show', '--data-dir', data], { cwd: repoA, stdout: (s) => out.push(s), env: {} });
+  assert.match(out.join('\n'), /2 quest\(s\) completed/);
+  assert.match(out.join('\n'), /language Italian \(it\) · roster shared/);
+  assert.throws(() => main(['show'], { cwd: repoA, stdout: () => {}, env: {} }), /--data-dir/);
+
+  main(['shared', 'off'], { cwd: repoA, ...quiet });
+  const back = [];
+  main(['show'], { cwd: repoA, stdout: (s) => back.push(s), env: {} });
+  assert.match(back.join('\n'), /0 quest\(s\) completed[\s\S]*roster local/);
 });
