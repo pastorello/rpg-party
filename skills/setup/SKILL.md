@@ -40,7 +40,7 @@ It only adds `allow` rules. It never adds write-capable git commands, never touc
 4. **Close** with at most three short lines:
    - `.claude/settings.json` takes effect for everyone who gets it, so the user decides whether to commit it;
    - if the output warns that `.claude/settings.local.json` is not ignored by git, suggest adding it to `.gitignore`;
-   - rerun `/rpg-party:setup` after upgrading the plugin, because the XP script's path changes with the version.
+   - if the XP rule printed in the plan contains no `*` in place of the version (a plugin loaded with `--plugin-dir`, not installed), rerun `/rpg-party:setup` when that path changes. An installed plugin's rule covers every version, so upgrades need no rerun.
 
 Talk to the user in the language they write in, but never translate the script's output or the rule strings.
 

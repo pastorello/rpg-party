@@ -117,7 +117,7 @@ Some things stay in English on purpose:
   - `.claude/settings.json`: the test command (for example `Bash(npm test *)`) and read-only git (`status`, `diff`, `log`, `show`, `rev-parse`, `ls-files`, `check-ignore`);
   - `.claude/settings.local.json`: the XP script, by its absolute path on your machine.
 
-  It shows the exact change and writes only what you approve. It only adds `allow` rules and never overrides your `deny` or `ask` rules. Rerun it after upgrading the plugin, since the XP script's path changes with the version. Pass `--test "<command>"` if it cannot detect your test command.
+  It shows the exact change and writes only what you approve. It only adds `allow` rules and never overrides your `deny` or `ask` rules. The XP rule matches every installed version of the plugin, so upgrades need no rerun. Pass `--test "<command>"` if it cannot detect your test command.
 - **Background subagents:** in interactive sessions subagents run in the background, so the Mage records who it is waiting for in the quest log and continues when their reports arrive. To make the Mage wait in the foreground instead, start Claude Code with `CLAUDE_CODE_FORK_SUBAGENT=0`.
 
 ## What it writes in your repository

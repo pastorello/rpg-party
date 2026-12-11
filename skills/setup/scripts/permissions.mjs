@@ -85,8 +85,19 @@ export function sharedRules(testCommand) {
   return rules;
 }
 
+// An installed plugin lives in .../plugins/cache/<marketplace>/<plugin>/<version>/. The rule
+// matches any version there, so it keeps working after an upgrade. Claude Code refuses a
+// command whose path climbs out with "..", so the wildcard cannot reach a script elsewhere.
+const CACHED_XP = /^(.*\/plugins\/cache\/[^/*]+\/[^/*]+\/)[^/*]+(\/skills\/quest\/scripts\/xp\.mjs)$/;
+
+export function xpRulePath(xpScript) {
+  const match = CACHED_XP.exec(xpScript);
+  return match ? `${match[1]}*${match[2]}` : xpScript;
+}
+
 export function localRules(xpScript) {
-  return [`Bash(${xpScript} *)`, `Bash(node ${xpScript} *)`];
+  const path = xpRulePath(xpScript);
+  return [`Bash(${path} *)`, `Bash(node ${path} *)`];
 }
 
 // An XP rule written by an earlier setup run for another copy or version of the plugin.
